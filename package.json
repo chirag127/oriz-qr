@@ -21,7 +21,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.2.5",
     "@fontsource-variable/space-grotesk": "^5.2.5",
     "@tailwindcss/vite": "^4.1.13",
-    "astro": "^7.4.4",
+    "astro": "^7.4.14",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
