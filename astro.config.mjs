@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config'
 import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
-import AstroPWA from '@vite-pwa/astro'
+import { AstroPWAIntegration as AstroPWA } from '@vite-pwa/astro'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
@@ -14,6 +14,9 @@ export default defineConfig({
     AstroPWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
+      includeAssets: ['.well-known/assetlinks.json'],
+      includeManifest: false,
+      includeManifestIcons: false,
       manifest: {
         name: 'oriz QR',
         short_name: 'QR',
@@ -41,13 +44,14 @@ export default defineConfig({
           { src: '/screenshots/mobile.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'QR studio on mobile' },
         ],
       },
-      workbox: {
+      generateSW: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
         navigateFallback: '/',
         runtimeCaching: [
           {
-            urlPattern: ({ url }) =>
-              /pollinations\.ai|deepinfra|puter|g4f|gpt4free/.test(url.hostname),
+            urlPattern: ({ url }) => {
+              return /pollinations\.ai|deepinfra|puter|g4f|gpt4free/.test(url.hostname)
+            },
             handler: 'NetworkFirst',
             options: {
               cacheName: 'oz-ai',
