@@ -41,7 +41,7 @@ flowchart LR
 
 ## Tech stack
 
-- **Astro 6** (static output) + **React 19** islands
+- **Astro 7** (static output) + **React 19** islands
 - **Tailwind CSS v4** via `@tailwindcss/vite`
 - **qrcode** (generate) + **jsQR** (decode) — dynamically imported only on use, so first paint is instant
 - **@vite-pwa/astro** for the installable PWA
@@ -66,9 +66,15 @@ oriz-qr/
 
 ## Quick start
 
+Use Node.js 22.23.4 or newer. Shared packages resolve from npm, not a sibling
+checkout. CI validates the committed lockfile, types, tests, and static build.
+TypeScript 6 matches the Astro checker's supported peer range. The scoped
+Miniflare `ws` override selects 8.23.0+ for GHSA-37g9-w4hg-h9qr.
+
 ```bash
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 npm run dev        # http://localhost:4321
+npm run check      # Astro and TypeScript diagnostics
 npm test           # vitest — pure payload + AI-parser logic
 npm run build      # static dist/
 npm run deploy     # build + wrangler pages deploy
