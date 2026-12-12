@@ -37,20 +37,25 @@ export interface VcardInput {
   address?: string
 }
 
+/** Escape vCard 3.0 text values: backslash, semicolon, comma and newline. */
+export function escapeVcard(v: string): string {
+  return v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+}
+
 /** vCard 3.0 — the most widely scanned contact format. */
 export function buildVcard(i: VcardInput): string {
   const first = (i.firstName ?? '').trim()
   const last = (i.lastName ?? '').trim()
   const lines = ['BEGIN:VCARD', 'VERSION:3.0']
-  lines.push(`N:${last};${first};;;`)
+  lines.push(`N:${escapeVcard(last)};${escapeVcard(first)};;;`)
   const fn = [first, last].filter(Boolean).join(' ')
-  if (fn) lines.push(`FN:${fn}`)
-  if (i.org?.trim()) lines.push(`ORG:${i.org.trim()}`)
-  if (i.title?.trim()) lines.push(`TITLE:${i.title.trim()}`)
+  if (fn) lines.push(`FN:${escapeVcard(fn)}`)
+  if (i.org?.trim()) lines.push(`ORG:${escapeVcard(i.org.trim())}`)
+  if (i.title?.trim()) lines.push(`TITLE:${escapeVcard(i.title.trim())}`)
   if (i.phone?.trim()) lines.push(`TEL;TYPE=CELL:${i.phone.trim()}`)
   if (i.email?.trim()) lines.push(`EMAIL:${i.email.trim()}`)
   if (i.url?.trim()) lines.push(`URL:${i.url.trim()}`)
-  if (i.address?.trim()) lines.push(`ADR:;;${i.address.trim()};;;;`)
+  if (i.address?.trim()) lines.push(`ADR:;;${escapeVcard(i.address.trim())};;;;`)
   lines.push('END:VCARD')
   return lines.join('\n')
 }
@@ -63,6 +68,24 @@ export interface UpiInput {
   tn?: string // note
 }
 
+/** URLSearchParams writes a space as +, which mailto and UPI apps read as a plus. Use %20. */
+function encodeQuery(q: URLSearchParams): string {
+  return q.toString().replace(/\+/g, '%20')
+}
+
+/** A UPI id (VPA) is name@handle with no spaces. */
+export function isValidUpiId(v: string): boolean {
+  return /^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,63}$/.test(v.trim())
+}
+
+/** Maximum bytes a version 40 QR code holds in byte mode, by error correction level. */
+export const QR_MAX_BYTES = { L: 2953, M: 2331, Q: 1663, H: 1273 } as const
+
+/** UTF-8 byte length of an encoded payload. */
+export function payloadBytes(s: string): number {
+  return new TextEncoder().encode(s).length
+}
+
 /** upi://pay?pa=...&pn=...&am=...&cu=INR&tn=... (BharatQR/UPI intent). */
 export function buildUpi({ pa, pn, am, cu = 'INR', tn }: UpiInput): string {
   const q = new URLSearchParams()
@@ -71,7 +94,7 @@ export function buildUpi({ pa, pn, am, cu = 'INR', tn }: UpiInput): string {
   if (am != null && String(am).trim() !== '') q.set('am', String(am).trim())
   if (cu?.trim()) q.set('cu', cu.trim())
   if (tn?.trim()) q.set('tn', tn.trim())
-  return `upi://pay?${q.toString()}`
+  return `upi://pay?${encodeQuery(q)}`
 }
 
 export interface EmailInput {
@@ -85,7 +108,7 @@ export function buildEmail({ to, subject, body }: EmailInput): string {
   const q = new URLSearchParams()
   if (subject?.trim()) q.set('subject', subject.trim())
   if (body?.trim()) q.set('body', body.trim())
-  const qs = q.toString()
+  const qs = encodeQuery(q)
   return `mailto:${to.trim()}${qs ? `?${qs}` : ''}`
 }
 

@@ -18,7 +18,10 @@ import {
   buildUrl,
   buildVcard,
   buildWifi,
+  isValidUpiId,
   PAYLOAD_TYPES,
+  payloadBytes,
+  QR_MAX_BYTES,
   type PayloadType,
   type WifiEnc,
 } from '../lib/payload'
@@ -245,7 +248,11 @@ function Generator({ type, setType }: { type: PayloadType; setType: (t: PayloadT
   )
 
   const encoded = useMemo(() => encode(type, fields), [type, fields])
-  const empty = encoded.trim() === '' || encoded === 'https://'
+  const blank = encoded.trim() === '' || encoded === 'https://'
+  const bytes = payloadBytes(encoded)
+  const over = !blank && bytes > QR_MAX_BYTES[ecc]
+  const empty = blank || over
+  const upiBad = type === 'upi' && s(fields, 'pa').trim() !== '' && !isValidUpiId(s(fields, 'pa'))
 
   useEffect(() => {
     let cancelled = false
@@ -428,7 +435,7 @@ function Generator({ type, setType }: { type: PayloadType; setType: (t: PayloadT
         <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg border bg-background p-3">
           {empty ? (
             <p className="px-4 text-center text-sm text-muted-foreground">
-              Fill a field on the left to generate your QR code.
+              {over ? `Too much data: ${bytes} bytes, the limit at robustness ${ecc} is ${QR_MAX_BYTES[ecc]}. Shorten it or lower robustness.` : 'Fill a field on the left to generate your QR code.'}
             </p>
           ) : (
             <canvas
@@ -441,6 +448,17 @@ function Generator({ type, setType }: { type: PayloadType; setType: (t: PayloadT
           )}
           {busy && <Badge className="absolute right-2 bottom-2">Rendering...</Badge>}
         </div>
+
+        {upiBad && (
+          <Alert variant="destructive">
+            <AlertDescription>That UPI ID looks wrong. Use the form name@bank, with no spaces.</AlertDescription>
+          </Alert>
+        )}
+        {!blank && (
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {bytes} of {QR_MAX_BYTES[ecc]} bytes used at robustness {ecc}
+          </p>
+        )}
 
         {err && (
           <Alert variant="destructive">
