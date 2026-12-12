@@ -1,3 +1,13 @@
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@chirag127/oriz-shell/ui/accordion'
+import { Alert, AlertDescription } from '@chirag127/oriz-shell/ui/alert'
+import { Badge } from '@chirag127/oriz-shell/ui/badge'
+import { Button } from '@chirag127/oriz-shell/ui/button'
+import { Card, CardContent } from '@chirag127/oriz-shell/ui/card'
+import { Input } from '@chirag127/oriz-shell/ui/input'
+import { Label } from '@chirag127/oriz-shell/ui/label'
+import { NativeSelect, NativeSelectOption } from '@chirag127/oriz-shell/ui/native-select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@chirag127/oriz-shell/ui/tabs'
+import { Textarea } from '@chirag127/oriz-shell/ui/textarea'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AI_SYSTEM, parseAiIntent } from '../lib/ai'
 import {
@@ -26,14 +36,6 @@ const DEFAULTS: Record<PayloadType, Fields> = {
 }
 
 const VALID_TYPES = new Set<string>(PAYLOAD_TYPES.map((t) => t.id))
-
-const inputCls =
-  'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-const labelCls = 'block text-sm font-medium text-foreground'
-const btnPrimaryCls =
-  'inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50'
-const btnOutlineCls =
-  'inline-flex items-center justify-center rounded-md border bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50'
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
@@ -104,23 +106,19 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={`f-${k}`} className={labelCls}>
-        {label}
-      </label>
+      <Label htmlFor={`f-${k}`}>{label}</Label>
       {textarea ? (
-        <textarea
+        <Textarea
           id={`f-${k}`}
           rows={3}
-          className={inputCls}
           value={s(fields, k)}
           placeholder={placeholder}
           onChange={(e) => set(k, e.target.value)}
         />
       ) : (
-        <input
+        <Input
           id={`f-${k}`}
           type={type}
-          className={inputCls}
           value={s(fields, k)}
           placeholder={placeholder}
           onChange={(e) => set(k, e.target.value)}
@@ -151,33 +149,29 @@ function TypeForm({
           <Field label="Password" k="password" fields={fields} set={set} placeholder="Password" />
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label htmlFor="f-enc" className={labelCls}>
-                Security
-              </label>
-              <select
+              <Label htmlFor="f-enc">Security</Label>
+              <NativeSelect
                 id="f-enc"
-                className={inputCls}
+                className="w-full"
                 value={s(fields, 'encryption')}
                 onChange={(e) => set('encryption', e.target.value)}
               >
-                <option value="WPA">WPA/WPA2</option>
-                <option value="WEP">WEP</option>
-                <option value="nopass">None</option>
-              </select>
+                <NativeSelectOption value="WPA">WPA/WPA2</NativeSelectOption>
+                <NativeSelectOption value="WEP">WEP</NativeSelectOption>
+                <NativeSelectOption value="nopass">None</NativeSelectOption>
+              </NativeSelect>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="f-hidden" className={labelCls}>
-                Hidden network
-              </label>
-              <select
+              <Label htmlFor="f-hidden">Hidden network</Label>
+              <NativeSelect
                 id="f-hidden"
-                className={inputCls}
+                className="w-full"
                 value={fields.hidden === true ? 'yes' : 'no'}
                 onChange={(e) => set('hidden', e.target.value === 'yes')}
               >
-                <option value="no">No</option>
-                <option value="yes">Yes</option>
-              </select>
+                <NativeSelectOption value="no">No</NativeSelectOption>
+                <NativeSelectOption value="yes">Yes</NativeSelectOption>
+              </NativeSelect>
             </div>
           </div>
         </div>
@@ -242,6 +236,7 @@ function Generator({ type, setType }: { type: PayloadType; setType: (t: PayloadT
   const [aiBusy, setAiBusy] = useState(false)
   const [aiMsg, setAiMsg] = useState('')
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const logoInputRef = useRef<HTMLInputElement>(null)
 
   const fields = all[type]
   const set = useCallback(
@@ -337,62 +332,41 @@ function Generator({ type, setType }: { type: PayloadType; setType: (t: PayloadT
   return (
     <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
       <div className="space-y-5">
-        <div className="rounded-lg border bg-muted/40 p-3.5">
-          <label htmlFor="ai" className="block text-sm font-medium">
-            Describe it with AI (optional)
-          </label>
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <input
-              id="ai"
-              className={`${inputCls} min-w-0 flex-1`}
-              value={aiPrompt}
-              placeholder='e.g. "wifi for guests, password hunter2"'
-              onChange={(e) => setAiPrompt(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && runAi()}
-            />
-            <button
-              type="button"
-              className={`${btnPrimaryCls} shrink-0`}
-              onClick={runAi}
-              disabled={aiBusy || !aiPrompt.trim()}
-            >
-              {aiBusy ? 'Working...' : 'Auto-fill'}
-            </button>
-          </div>
-          {aiMsg && (
-            <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
-              {aiMsg}
-            </p>
-          )}
-        </div>
+        <Card size="sm" className="bg-muted/40">
+          <CardContent>
+            <Label htmlFor="ai">Describe it with AI (optional)</Label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input
+                id="ai"
+                className="min-w-0 flex-1"
+                value={aiPrompt}
+                placeholder='e.g. "wifi for guests, password hunter2"'
+                onChange={(e) => setAiPrompt(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && runAi()}
+              />
+              <Button type="button" className="shrink-0" onClick={runAi} disabled={aiBusy || !aiPrompt.trim()}>
+                {aiBusy ? 'Working...' : 'Auto-fill'}
+              </Button>
+            </div>
+            {aiMsg && (
+              <p className="text-xs text-muted-foreground" aria-live="polite">
+                {aiMsg}
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
         <div>
           <p className="mb-2 text-sm font-medium text-muted-foreground">QR content type</p>
-          <div
-            className="inline-flex flex-wrap gap-1 rounded-lg border bg-muted p-1"
-            role="tablist"
-            aria-label="QR type"
-          >
-            {PAYLOAD_TYPES.map((t) => {
-              const selected = type === t.id
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setType(t.id)}
-                  className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                    selected
-                      ? 'bg-background text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
+          <Tabs value={type} onValueChange={(v) => setType(v as PayloadType)}>
+            <TabsList aria-label="QR type" className="h-auto flex-wrap justify-start">
+              {PAYLOAD_TYPES.map((t) => (
+                <TabsTrigger key={t.id} value={t.id} className="flex-none px-3 py-1.5">
                   {t.label}
-                </button>
-              )
-            })}
-          </div>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
 
         <TypeForm type={type} fields={fields} set={set} />
@@ -400,50 +374,50 @@ function Generator({ type, setType }: { type: PayloadType; setType: (t: PayloadT
         <fieldset className="space-y-3 rounded-lg border p-4">
           <legend className="px-1 text-sm font-medium text-muted-foreground">Style &amp; robustness</legend>
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="space-y-1.5 text-sm font-medium">
-              <span>Ink color</span>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="fg">Ink color</Label>
+              <Input
+                id="fg"
                 type="color"
                 value={fg}
                 onChange={(e) => setFg(e.target.value)}
-                className="h-10 w-full cursor-pointer rounded-md border bg-background p-1"
+                className="h-10 cursor-pointer p-1"
               />
-            </label>
-            <label className="space-y-1.5 text-sm font-medium">
-              <span>Paper color</span>
-              <input
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="bg">Paper color</Label>
+              <Input
+                id="bg"
                 type="color"
                 value={bg}
                 onChange={(e) => setBg(e.target.value)}
-                className="h-10 w-full cursor-pointer rounded-md border bg-background p-1"
+                className="h-10 cursor-pointer p-1"
               />
-            </label>
+            </div>
             <div className="space-y-1.5">
-              <label htmlFor="ecc" className={labelCls}>
-                Robustness
-              </label>
-              <select
+              <Label htmlFor="ecc">Robustness</Label>
+              <NativeSelect
                 id="ecc"
-                className={inputCls}
+                className="w-full"
                 value={ecc}
                 onChange={(e) => setEcc(e.target.value as 'L' | 'M' | 'Q' | 'H')}
               >
-                <option value="L">Low (7%)</option>
-                <option value="M">Medium (15%)</option>
-                <option value="Q">High (25%)</option>
-                <option value="H">Max (30%, logo-safe)</option>
-              </select>
+                <NativeSelectOption value="L">Low (7%)</NativeSelectOption>
+                <NativeSelectOption value="M">Medium (15%)</NativeSelectOption>
+                <NativeSelectOption value="Q">High (25%)</NativeSelectOption>
+                <NativeSelectOption value="H">Max (30%, logo-safe)</NativeSelectOption>
+              </NativeSelect>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <label className={`${btnOutlineCls} cursor-pointer`}>
+            <Button type="button" variant="outline" onClick={() => logoInputRef.current?.click()}>
               {logo ? 'Change logo' : 'Add center logo'}
-              <input type="file" accept="image/*" onChange={onLogo} hidden />
-            </label>
+            </Button>
+            <input ref={logoInputRef} type="file" accept="image/*" onChange={onLogo} hidden />
             {logo && (
-              <button type="button" className={btnOutlineCls} onClick={() => setLogo(null)}>
+              <Button type="button" variant="outline" onClick={() => setLogo(null)}>
                 Remove logo
-              </button>
+              </Button>
             )}
             {logo && <span className="text-xs text-muted-foreground">Use Max robustness so it scans cleanly.</span>}
           </div>
@@ -465,33 +439,33 @@ function Generator({ type, setType }: { type: PayloadType; setType: (t: PayloadT
               aria-label="Generated QR code"
             />
           )}
-          {busy && (
-            <span className="absolute right-2 bottom-2 rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
-              Rendering...
-            </span>
-          )}
+          {busy && <Badge className="absolute right-2 bottom-2">Rendering...</Badge>}
         </div>
 
         {err && (
-          <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {err}
-          </p>
+          <Alert variant="destructive">
+            <AlertDescription>{err}</AlertDescription>
+          </Alert>
         )}
 
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" className={btnPrimaryCls} onClick={() => download('png')} disabled={empty}>
+          <Button type="button" onClick={() => download('png')} disabled={empty}>
             Download PNG
-          </button>
-          <button type="button" className={btnOutlineCls} onClick={() => download('svg')} disabled={empty}>
+          </Button>
+          <Button type="button" variant="outline" onClick={() => download('svg')} disabled={empty}>
             Download SVG
-          </button>
+          </Button>
         </div>
 
         {!empty && (
-          <details className="rounded-lg border bg-background p-3 text-sm">
-            <summary className="cursor-pointer font-medium text-muted-foreground">Encoded payload</summary>
-            <pre className="mt-2 whitespace-pre-wrap break-all rounded-md bg-muted p-2.5 text-xs">{encoded}</pre>
-          </details>
+          <Accordion type="single" collapsible className="rounded-lg border bg-background px-3">
+            <AccordionItem value="payload">
+              <AccordionTrigger className="py-3 text-muted-foreground">Encoded payload</AccordionTrigger>
+              <AccordionContent>
+                <pre className="whitespace-pre-wrap break-all rounded-md bg-muted p-2.5 text-xs">{encoded}</pre>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         )}
       </div>
     </div>
@@ -523,6 +497,7 @@ function Scanner() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const rafRef = useRef<number>(0)
+  const imageInputRef = useRef<HTMLInputElement>(null)
 
   const stop = useCallback(() => {
     setScanning(false)
@@ -622,23 +597,24 @@ function Scanner() {
         </p>
         <div className="flex flex-wrap gap-2">
           {scanning ? (
-            <button type="button" className={btnOutlineCls} onClick={stop}>
+            <Button type="button" variant="outline" onClick={stop}>
               Stop camera
-            </button>
+            </Button>
           ) : (
-            <button type="button" className={btnPrimaryCls} onClick={startCamera}>
+            <Button type="button" onClick={startCamera}>
               Scan with camera
-            </button>
+            </Button>
           )}
-          <label className={`${btnOutlineCls} cursor-pointer`}>
+          <Button type="button" variant="outline" onClick={() => imageInputRef.current?.click()}>
             Decode image
-            <input
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={(e) => e.target.files?.[0] && decodeFile(e.target.files[0])}
-            />
-          </label>
+          </Button>
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => e.target.files?.[0] && decodeFile(e.target.files[0])}
+          />
         </div>
         <div
           className="rounded-lg border-2 border-dashed bg-muted/30 px-4 py-10 text-center text-sm text-muted-foreground"
@@ -648,9 +624,9 @@ function Scanner() {
           Drop a QR code image here to decode locally
         </div>
         {err && (
-          <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {err}
-          </p>
+          <Alert variant="destructive">
+            <AlertDescription>{err}</AlertDescription>
+          </Alert>
         )}
       </div>
 
@@ -669,13 +645,15 @@ function Scanner() {
         {result && (
           <div className="flex flex-wrap gap-2">
             {isUrl && (
-              <a className={btnPrimaryCls} href={result} target="_blank" rel="noopener noreferrer">
-                Open link
-              </a>
+              <Button asChild>
+                <a href={result} target="_blank" rel="noopener noreferrer">
+                  Open link
+                </a>
+              </Button>
             )}
-            <button type="button" className={btnOutlineCls} onClick={copyResult}>
+            <Button type="button" variant="outline" onClick={copyResult}>
               {copied ? 'Copied' : 'Copy result'}
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -731,34 +709,16 @@ export default function Studio() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-        <div className="inline-flex gap-1 rounded-lg border bg-muted p-1" role="tablist" aria-label="Mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'generate'}
-            onClick={() => setMode('generate')}
-            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-              mode === 'generate'
-                ? 'bg-background text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Generate
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'scan'}
-            onClick={() => setMode('scan')}
-            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-              mode === 'scan'
-                ? 'bg-background text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Scan
-          </button>
-        </div>
+        <Tabs value={mode} onValueChange={(v) => setMode(v as 'generate' | 'scan')}>
+          <TabsList aria-label="Mode">
+            <TabsTrigger value="generate" className="px-4">
+              Generate
+            </TabsTrigger>
+            <TabsTrigger value="scan" className="px-4">
+              Scan
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
         <p className="text-sm text-muted-foreground">
           {mode === 'generate' ? 'Live preview updates as you type.' : 'Camera or image decoding, 100% local.'}
         </p>

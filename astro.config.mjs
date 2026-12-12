@@ -14,6 +14,7 @@ export default defineConfig({
     AstroPWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
+      includeManifestIcons: false,
       manifest: {
         name: 'oriz QR',
         short_name: 'QR',
@@ -42,7 +43,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: '/',
         runtimeCaching: [
           {

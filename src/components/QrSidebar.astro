@@ -1,4 +1,5 @@
 ---
+import { buttonVariants, cn } from '@chirag127/oriz-shell'
 import { PAYLOAD_TYPES } from '../lib/payload'
 
 interface Props {
@@ -10,7 +11,7 @@ const { toc } = Astro.props
 <button
   type="button"
   id="qr-drawer-open"
-  class="mb-2 inline-flex items-center gap-2 self-start rounded-lg border bg-card px-4 py-2 text-sm font-medium hover:bg-muted lg:hidden"
+  class={cn(buttonVariants({ variant: 'outline' }), 'mb-2 self-start lg:hidden')}
   aria-controls="qr-side"
   aria-expanded="false"
 >
@@ -24,7 +25,7 @@ const { toc } = Astro.props
 >
   <div class="mb-3 flex items-center justify-between lg:hidden">
     <span class="font-semibold">Menu</span>
-    <button type="button" id="qr-drawer-close" class="rounded-md border px-3 py-1 text-sm">Close</button>
+    <button type="button" id="qr-drawer-close" class={buttonVariants({ variant: 'outline', size: 'sm' })}>Close</button>
   </div>
 
   <nav aria-label="On this page" class="mb-5">
@@ -32,7 +33,7 @@ const { toc } = Astro.props
     <ul class="grid gap-1">
       {toc.map((item) => (
         <li>
-          <a href={`#${item.id}`} class="block rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+          <a href={`#${item.id}`} class={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}>
             {item.label}
           </a>
         </li>
@@ -48,7 +49,7 @@ const { toc } = Astro.props
           <a
             href={`#type-${t.id}`}
             data-qr-select-type={t.id}
-            class="block rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+            class={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}
           >
             {t.label} QR code
           </a>
@@ -64,7 +65,7 @@ const { toc } = Astro.props
         <a
           href="#scan"
           data-qr-select-mode="scan"
-          class="block rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+          class={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-full justify-start')}
         >
           Camera &amp; image scanner
         </a>

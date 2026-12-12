@@ -1,4 +1,7 @@
 ---
+import { Badge } from '@chirag127/oriz-shell/ui/badge'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@chirag127/oriz-shell/ui/card'
+import Faq from '../components/Faq.tsx'
 import QrSidebar from '../components/QrSidebar.astro'
 import Studio from '../components/Studio.tsx'
 import Base from '../layouts/Base.astro'
@@ -130,8 +133,8 @@ const faqs = [
         </p>
       </div>
 
-      <section id="studio" aria-label="QR studio" class="mt-6 scroll-mt-4 rounded-xl border bg-card p-4 shadow-xs sm:p-6">
-        <Studio client:load />
+      <section id="studio" aria-label="QR studio" class="mt-6 scroll-mt-4">
+        <Card><CardContent><Studio client:load /></CardContent></Card>
       </section>
 
       <section id="types" aria-labelledby="types-heading" class="mt-10 scroll-mt-4 space-y-3">
@@ -139,14 +142,14 @@ const faqs = [
         <ul class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
           {qrCards.map((c) => (
             <li>
-              <a
-                href={`#type-${c.id}`}
-                data-qr-select-type={c.id}
-                class="block h-full rounded-lg border bg-card p-4 transition-colors hover:bg-muted"
-              >
-                <p class="text-sm text-muted-foreground">{c.category}</p>
-                <h3 class="mt-1 text-lg font-semibold">{c.name}</h3>
-                <p class="mt-1 text-sm text-muted-foreground">{c.brief}</p>
+              <a href={`#type-${c.id}`} data-qr-select-type={c.id} class="block h-full rounded-xl focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+                <Card className="h-full transition-colors hover:bg-muted">
+                  <CardHeader>
+                    <Badge variant="secondary">{c.category}</Badge>
+                    <CardTitle className="text-lg font-semibold">{c.name}</CardTitle>
+                    <CardDescription>{c.brief}</CardDescription>
+                  </CardHeader>
+                </Card>
               </a>
             </li>
           ))}
@@ -157,10 +160,14 @@ const faqs = [
         <h2 id="features-heading" class="text-2xl font-semibold">Built for speed and privacy</h2>
         <ul class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
           {features.map((f) => (
-            <li class="rounded-lg border bg-card p-4">
-              <p class="text-sm text-muted-foreground">{f.category}</p>
-              <h3 class="mt-1 text-lg font-semibold">{f.title}</h3>
-              <p class="mt-1 text-sm text-muted-foreground">{f.text}</p>
+            <li>
+              <Card className="h-full">
+                <CardHeader>
+                  <Badge variant="secondary">{f.category}</Badge>
+                  <CardTitle className="text-lg font-semibold">{f.title}</CardTitle>
+                  <CardDescription>{f.text}</CardDescription>
+                </CardHeader>
+              </Card>
             </li>
           ))}
         </ul>
@@ -170,10 +177,14 @@ const faqs = [
         <h2 id="how-to-heading" class="text-2xl font-semibold">How it works</h2>
         <ol class="grid gap-4 sm:grid-cols-3">
           {steps.map((step, index) => (
-            <li class="rounded-lg border bg-card p-4">
-              <p class="text-sm font-medium text-muted-foreground">Step {index + 1}</p>
-              <h3 class="mt-1 text-base font-semibold">{step.title}</h3>
-              <p class="mt-1.5 text-sm text-muted-foreground">{step.text}</p>
+            <li>
+              <Card className="h-full">
+                <CardHeader>
+                  <Badge variant="outline">Step {index + 1}</Badge>
+                  <CardTitle className="text-base font-semibold">{step.title}</CardTitle>
+                  <CardDescription>{step.text}</CardDescription>
+                </CardHeader>
+              </Card>
             </li>
           ))}
         </ol>
@@ -181,19 +192,7 @@ const faqs = [
 
       <section id="faq" aria-labelledby="faq-heading" class="mt-10 scroll-mt-4 space-y-3">
         <h2 id="faq-heading" class="text-2xl font-semibold">Frequently asked questions</h2>
-        <div class="divide-y rounded-lg border bg-card">
-          {faqs.map((faq) => (
-            <details class="group p-4">
-              <summary class="cursor-pointer list-none font-medium [&::-webkit-details-marker]:hidden">
-                <span class="flex items-center justify-between gap-4">
-                  {faq.question}
-                  <span aria-hidden="true" class="text-muted-foreground transition-transform group-open:rotate-45">+</span>
-                </span>
-              </summary>
-              <p class="mt-3 text-sm text-muted-foreground">{faq.answer}</p>
-            </details>
-          ))}
-        </div>
+        <Faq client:visible items={faqs} />
       </section>
     </article>
   </div>
