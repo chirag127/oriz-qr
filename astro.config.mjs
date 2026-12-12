@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config'
 import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
-import AstroPWA from '@vite-pwa/astro'
+import { AstroPWAIntegration as AstroPWA } from '@vite-pwa/astro'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
@@ -23,7 +23,7 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'any',
         background_color: '#ffffff',
-        theme_color: '#c6ff00',
+        theme_color: '#ffffff',
         description: 'Generate & scan QR codes in your browser — 100% client-side, no upload.',
         categories: ['tools'],
         lang: 'en',
@@ -46,8 +46,7 @@ export default defineConfig({
         navigateFallback: '/',
         runtimeCaching: [
           {
-            urlPattern: ({ url }) =>
-              /pollinations\.ai|deepinfra|puter|g4f|gpt4free/.test(url.hostname),
+            urlPattern: /^https:\/\/[^/]*(pollinations\.ai|deepinfra|puter|g4f|gpt4free)/,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'oz-ai',

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AI_SYSTEM, parseAiIntent } from '../lib/ai'
 import {
   buildEmail,
   buildSms,
@@ -11,18 +12,38 @@ import {
   type PayloadType,
   type WifiEnc,
 } from '../lib/payload'
-import { AI_SYSTEM, parseAiIntent } from '../lib/ai'
 
 type Fields = Record<string, string | boolean>
 
 const DEFAULTS: Record<PayloadType, Fields> = {
   text: { text: '' },
-  url: { url: '' },
+  url: { url: 'https://oriz.in' },
   wifi: { ssid: '', password: '', encryption: 'WPA', hidden: false },
   vcard: { firstName: '', lastName: '', org: '', title: '', phone: '', email: '', url: '', address: '' },
   upi: { pa: '', pn: '', am: '', tn: '' },
   email: { to: '', subject: '', body: '' },
   sms: { to: '', body: '' },
+}
+
+const VALID_TYPES = new Set<string>(PAYLOAD_TYPES.map((t) => t.id))
+
+const inputCls =
+  'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const labelCls = 'block text-sm font-medium text-foreground'
+const btnPrimaryCls =
+  'inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50'
+const btnOutlineCls =
+  'inline-flex items-center justify-center rounded-md border bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50'
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function s(f: Fields, k: string): string {
@@ -82,98 +103,134 @@ function Field({
   textarea?: boolean
 }) {
   return (
-    <div className="field">
-      <label htmlFor={`f-${k}`}>{label}</label>
+    <div className="space-y-1.5">
+      <label htmlFor={`f-${k}`} className={labelCls}>
+        {label}
+      </label>
       {textarea ? (
-        <textarea id={`f-${k}`} value={s(fields, k)} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} />
+        <textarea
+          id={`f-${k}`}
+          rows={3}
+          className={inputCls}
+          value={s(fields, k)}
+          placeholder={placeholder}
+          onChange={(e) => set(k, e.target.value)}
+        />
       ) : (
-        <input id={`f-${k}`} type={type} value={s(fields, k)} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} />
+        <input
+          id={`f-${k}`}
+          type={type}
+          className={inputCls}
+          value={s(fields, k)}
+          placeholder={placeholder}
+          onChange={(e) => set(k, e.target.value)}
+        />
       )}
     </div>
   )
 }
 
-function TypeForm({ type, fields, set }: { type: PayloadType; fields: Fields; set: (k: string, v: string | boolean) => void }) {
+function TypeForm({
+  type,
+  fields,
+  set,
+}: {
+  type: PayloadType
+  fields: Fields
+  set: (k: string, v: string | boolean) => void
+}) {
   switch (type) {
     case 'text':
-      return <Field label="Text" k="text" fields={fields} set={set} textarea placeholder="Anything…" />
+      return <Field label="Text" k="text" fields={fields} set={set} textarea placeholder="Type any text..." />
     case 'url':
-      return <Field label="URL" k="url" fields={fields} set={set} placeholder="oriz.in" />
+      return <Field label="URL" k="url" fields={fields} set={set} placeholder="https://oriz.in" />
     case 'wifi':
       return (
-        <>
+        <div className="space-y-3">
           <Field label="Network (SSID)" k="ssid" fields={fields} set={set} placeholder="MyWiFi" />
-          <Field label="Password" k="password" fields={fields} set={set} placeholder="••••••••" />
-          <div className="row">
-            <div className="field">
-              <label htmlFor="f-enc">Security</label>
-              <select id="f-enc" value={s(fields, 'encryption')} onChange={(e) => set('encryption', e.target.value)}>
+          <Field label="Password" k="password" fields={fields} set={set} placeholder="Password" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="f-enc" className={labelCls}>
+                Security
+              </label>
+              <select
+                id="f-enc"
+                className={inputCls}
+                value={s(fields, 'encryption')}
+                onChange={(e) => set('encryption', e.target.value)}
+              >
                 <option value="WPA">WPA/WPA2</option>
                 <option value="WEP">WEP</option>
                 <option value="nopass">None</option>
               </select>
             </div>
-            <div className="field">
-              <label htmlFor="f-hidden">Hidden network</label>
-              <select id="f-hidden" value={fields.hidden === true ? 'yes' : 'no'} onChange={(e) => set('hidden', e.target.value === 'yes')}>
+            <div className="space-y-1.5">
+              <label htmlFor="f-hidden" className={labelCls}>
+                Hidden network
+              </label>
+              <select
+                id="f-hidden"
+                className={inputCls}
+                value={fields.hidden === true ? 'yes' : 'no'}
+                onChange={(e) => set('hidden', e.target.value === 'yes')}
+              >
                 <option value="no">No</option>
                 <option value="yes">Yes</option>
               </select>
             </div>
           </div>
-        </>
+        </div>
       )
     case 'vcard':
       return (
-        <>
-          <div className="row">
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label="First name" k="firstName" fields={fields} set={set} />
             <Field label="Last name" k="lastName" fields={fields} set={set} />
           </div>
-          <div className="row">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Organization" k="org" fields={fields} set={set} />
             <Field label="Title" k="title" fields={fields} set={set} />
           </div>
-          <div className="row">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Phone" k="phone" fields={fields} set={set} type="tel" />
             <Field label="Email" k="email" fields={fields} set={set} type="email" />
           </div>
-          <Field label="Website" k="url" fields={fields} set={set} placeholder="https://…" />
+          <Field label="Website" k="url" fields={fields} set={set} placeholder="https://..." />
           <Field label="Address" k="address" fields={fields} set={set} />
-        </>
+        </div>
       )
     case 'upi':
       return (
-        <>
+        <div className="space-y-3">
           <Field label="UPI ID (VPA)" k="pa" fields={fields} set={set} placeholder="name@bank" />
           <Field label="Payee name" k="pn" fields={fields} set={set} />
-          <div className="row">
-            <Field label="Amount (₹)" k="am" fields={fields} set={set} type="number" placeholder="optional" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Amount (INR)" k="am" fields={fields} set={set} type="number" placeholder="Optional" />
             <Field label="Note" k="tn" fields={fields} set={set} />
           </div>
-        </>
+        </div>
       )
     case 'email':
       return (
-        <>
+        <div className="space-y-3">
           <Field label="To" k="to" fields={fields} set={set} type="email" placeholder="you@example.com" />
           <Field label="Subject" k="subject" fields={fields} set={set} />
           <Field label="Body" k="body" fields={fields} set={set} textarea />
-        </>
+        </div>
       )
     case 'sms':
       return (
-        <>
-          <Field label="Phone" k="to" fields={fields} set={set} type="tel" placeholder="+91…" />
+        <div className="space-y-3">
+          <Field label="Phone" k="to" fields={fields} set={set} type="tel" placeholder="+91..." />
           <Field label="Message" k="body" fields={fields} set={set} textarea />
-        </>
+        </div>
       )
   }
 }
 
-// ---- Generate panel ----
-function Generator() {
-  const [type, setType] = useState<PayloadType>('url')
+function Generator({ type, setType }: { type: PayloadType; setType: (t: PayloadType) => void }) {
   const [all, setAll] = useState<Record<PayloadType, Fields>>(() => structuredClone(DEFAULTS))
   const [fg, setFg] = useState('#0a0a0a')
   const [bg, setBg] = useState('#ffffff')
@@ -195,7 +252,6 @@ function Generator() {
   const encoded = useMemo(() => encode(type, fields), [type, fields])
   const empty = encoded.trim() === '' || encoded === 'https://'
 
-  // Render QR on any change (lazy-load qrcode once).
   useEffect(() => {
     let cancelled = false
     const canvas = canvasRef.current
@@ -220,7 +276,7 @@ function Generator() {
         if (cancelled) return
         if (logo) drawLogo(canvas, logo)
       } catch (e) {
-        if (!cancelled) setErr(e instanceof Error ? e.message : 'render failed')
+        if (!cancelled) setErr(e instanceof Error ? e.message : 'Render failed')
       } finally {
         if (!cancelled) setBusy(false)
       }
@@ -240,7 +296,6 @@ function Generator() {
 
   const download = async (fmt: 'png' | 'svg') => {
     if (empty) return
-    const { downloadBlob } = await import('@chirag127/oz-file')
     if (fmt === 'png') {
       canvasRef.current?.toBlob((b) => b && downloadBlob(b, 'oriz-qr.png'), 'image/png')
     } else {
@@ -258,14 +313,20 @@ function Generator() {
   const runAi = async () => {
     if (!aiPrompt.trim()) return
     setAiBusy(true)
-    setAiMsg('thinking…')
+    setAiMsg('Thinking...')
     try {
-      const { complete } = await import('@chirag127/oz-ai')
-      const reply = await complete(aiPrompt, { system: AI_SYSTEM })
+      const { createAiClient } = await import('@chirag127/oz-ai')
+      const ai = createAiClient()
+      const reply = await ai.chat({
+        messages: [
+          { role: 'system', content: AI_SYSTEM },
+          { role: 'user', content: aiPrompt },
+        ],
+      }).text
       const intent = parseAiIntent(reply)
       setType(intent.type)
       setAll((p) => ({ ...p, [intent.type]: { ...DEFAULTS[intent.type], ...intent.fields } }))
-      setAiMsg(`→ ${intent.type}`)
+      setAiMsg(`Filled ${intent.type} fields`)
     } catch {
       setAiMsg('AI unavailable — fill the fields manually.')
     } finally {
@@ -274,90 +335,162 @@ function Generator() {
   }
 
   return (
-    <div className="studio">
-      <div className="panel studio__form">
-        <div className="ai">
-          <label className="ai__label" htmlFor="ai">✦ Describe it (AI)</label>
-          <div className="row" style={{ alignItems: 'stretch' }}>
+    <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
+      <div className="space-y-5">
+        <div className="rounded-lg border bg-muted/40 p-3.5">
+          <label htmlFor="ai" className="block text-sm font-medium">
+            Describe it with AI (optional)
+          </label>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <input
               id="ai"
+              className={`${inputCls} min-w-0 flex-1`}
               value={aiPrompt}
               placeholder='e.g. "wifi for guests, password hunter2"'
               onChange={(e) => setAiPrompt(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && runAi()}
-              style={{ flex: '3 1 12rem' }}
             />
-            <button className="btn btn--accent" onClick={runAi} disabled={aiBusy || !aiPrompt.trim()} style={{ flex: '1 1 6rem' }}>
-              {aiBusy ? '…' : 'Make'}
+            <button
+              type="button"
+              className={`${btnPrimaryCls} shrink-0`}
+              onClick={runAi}
+              disabled={aiBusy || !aiPrompt.trim()}
+            >
+              {aiBusy ? 'Working...' : 'Auto-fill'}
             </button>
           </div>
-          {aiMsg && <p className="hint mono" aria-live="polite">{aiMsg}</p>}
+          {aiMsg && (
+            <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
+              {aiMsg}
+            </p>
+          )}
         </div>
 
-        <div className="tabs" role="tablist" aria-label="QR type">
-          {PAYLOAD_TYPES.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              className="tab"
-              aria-selected={type === t.id}
-              onClick={() => setType(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div>
+          <p className="mb-2 text-sm font-medium text-muted-foreground">QR content type</p>
+          <div
+            className="inline-flex flex-wrap gap-1 rounded-lg border bg-muted p-1"
+            role="tablist"
+            aria-label="QR type"
+          >
+            {PAYLOAD_TYPES.map((t) => {
+              const selected = type === t.id
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setType(t.id)}
+                  className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                    selected
+                      ? 'bg-background text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
-        <div className="studio__fields">
-          <TypeForm type={type} fields={fields} set={set} />
-        </div>
+        <TypeForm type={type} fields={fields} set={set} />
 
-        <fieldset className="custom">
-          <legend className="mono">Style</legend>
-          <div className="row">
-            <label className="swatch">Ink<input type="color" value={fg} onChange={(e) => setFg(e.target.value)} /></label>
-            <label className="swatch">Paper<input type="color" value={bg} onChange={(e) => setBg(e.target.value)} /></label>
-            <div className="field">
-              <label htmlFor="ecc">Robustness</label>
-              <select id="ecc" value={ecc} onChange={(e) => setEcc(e.target.value as 'L' | 'M' | 'Q' | 'H')}>
-                <option value="L">Low</option>
-                <option value="M">Medium</option>
-                <option value="Q">High</option>
-                <option value="H">Max (logo-safe)</option>
+        <fieldset className="space-y-3 rounded-lg border p-4">
+          <legend className="px-1 text-sm font-medium text-muted-foreground">Style &amp; robustness</legend>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="space-y-1.5 text-sm font-medium">
+              <span>Ink color</span>
+              <input
+                type="color"
+                value={fg}
+                onChange={(e) => setFg(e.target.value)}
+                className="h-10 w-full cursor-pointer rounded-md border bg-background p-1"
+              />
+            </label>
+            <label className="space-y-1.5 text-sm font-medium">
+              <span>Paper color</span>
+              <input
+                type="color"
+                value={bg}
+                onChange={(e) => setBg(e.target.value)}
+                className="h-10 w-full cursor-pointer rounded-md border bg-background p-1"
+              />
+            </label>
+            <div className="space-y-1.5">
+              <label htmlFor="ecc" className={labelCls}>
+                Robustness
+              </label>
+              <select
+                id="ecc"
+                className={inputCls}
+                value={ecc}
+                onChange={(e) => setEcc(e.target.value as 'L' | 'M' | 'Q' | 'H')}
+              >
+                <option value="L">Low (7%)</option>
+                <option value="M">Medium (15%)</option>
+                <option value="Q">High (25%)</option>
+                <option value="H">Max (30%, logo-safe)</option>
               </select>
             </div>
           </div>
-          <div className="row" style={{ alignItems: 'center' }}>
-            <label className="btn btn--ghost" style={{ cursor: 'pointer' }}>
-              {logo ? 'Change logo' : 'Add logo'}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <label className={`${btnOutlineCls} cursor-pointer`}>
+              {logo ? 'Change logo' : 'Add center logo'}
               <input type="file" accept="image/*" onChange={onLogo} hidden />
             </label>
             {logo && (
-              <button className="btn btn--ghost" onClick={() => setLogo(null)}>Remove logo</button>
+              <button type="button" className={btnOutlineCls} onClick={() => setLogo(null)}>
+                Remove logo
+              </button>
             )}
-            {logo && <span className="hint">use Max robustness so it still scans</span>}
+            {logo && <span className="text-xs text-muted-foreground">Use Max robustness so it scans cleanly.</span>}
           </div>
         </fieldset>
       </div>
 
-      <div className="panel studio__out">
-        <div className="qr-stage">
+      <div className="space-y-4 rounded-xl border bg-muted/30 p-4 lg:sticky lg:top-6">
+        <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg border bg-background p-3">
           {empty ? (
-            <div className="qr-empty mono">FILL A FIELD →<br />QR APPEARS HERE</div>
+            <p className="px-4 text-center text-sm text-muted-foreground">
+              Fill a field on the left to generate your QR code.
+            </p>
           ) : (
-            <canvas ref={canvasRef} width={512} height={512} className="qr-canvas" aria-label="Generated QR code" />
+            <canvas
+              ref={canvasRef}
+              width={512}
+              height={512}
+              className="qr-canvas h-full w-full object-contain"
+              aria-label="Generated QR code"
+            />
           )}
-          {busy && <div className="qr-busy mono">rendering…</div>}
+          {busy && (
+            <span className="absolute right-2 bottom-2 rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+              Rendering...
+            </span>
+          )}
         </div>
-        {err && <p className="err">{err}</p>}
-        <div className="row">
-          <button className="btn" onClick={() => download('png')} disabled={empty}>Download PNG</button>
-          <button className="btn" onClick={() => download('svg')} disabled={empty}>Download SVG</button>
+
+        {err && (
+          <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {err}
+          </p>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className={btnPrimaryCls} onClick={() => download('png')} disabled={empty}>
+            Download PNG
+          </button>
+          <button type="button" className={btnOutlineCls} onClick={() => download('svg')} disabled={empty}>
+            Download SVG
+          </button>
         </div>
+
         {!empty && (
-          <details className="raw">
-            <summary className="mono">payload</summary>
-            <pre className="mono">{encoded}</pre>
+          <details className="rounded-lg border bg-background p-3 text-sm">
+            <summary className="cursor-pointer font-medium text-muted-foreground">Encoded payload</summary>
+            <pre className="mt-2 whitespace-pre-wrap break-all rounded-md bg-muted p-2.5 text-xs">{encoded}</pre>
           </details>
         )}
       </div>
@@ -382,9 +515,9 @@ function drawLogo(canvas: HTMLCanvasElement, dataUrl: string) {
   img.src = dataUrl
 }
 
-// ---- Scan panel ----
 function Scanner() {
   const [result, setResult] = useState('')
+  const [copied, setCopied] = useState(false)
   const [err, setErr] = useState('')
   const [scanning, setScanning] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -433,7 +566,7 @@ function Scanner() {
       }
       rafRef.current = requestAnimationFrame(tick)
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'camera denied')
+      setErr(e instanceof Error ? e.message : 'Camera access denied')
       stop()
     }
   }
@@ -446,23 +579,23 @@ function Scanner() {
       const img = new Image()
       await new Promise<void>((res, rej) => {
         img.onload = () => res()
-        img.onerror = () => rej(new Error('bad image'))
+        img.onerror = () => rej(new Error('Invalid image file'))
         img.src = url
       })
       const canvas = document.createElement('canvas')
       canvas.width = img.naturalWidth
       canvas.height = img.naturalHeight
       const ctx = canvas.getContext('2d', { willReadFrequently: true })
-      if (!ctx) throw new Error('no canvas')
+      if (!ctx) throw new Error('Canvas unavailable')
       ctx.drawImage(img, 0, 0)
       URL.revokeObjectURL(url)
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
       const jsQR = (await import('jsqr')).default
       const code = jsQR(data.data, data.width, data.height, { inversionAttempts: 'attemptBoth' })
       if (code?.data) setResult(code.data)
-      else setErr('no QR code found in image')
+      else setErr('No QR code found in image')
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'decode failed')
+      setErr(e instanceof Error ? e.message : 'Decode failed')
     }
   }
 
@@ -472,47 +605,78 @@ function Scanner() {
     if (file) decodeFile(file)
   }
 
+  const copyResult = async () => {
+    if (!result) return
+    await navigator.clipboard?.writeText(result)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1800)
+  }
+
   const isUrl = /^(https?|upi|mailto|sms|tel|smsto|wifi):/i.test(result)
 
   return (
-    <div className="studio">
-      <div className="panel studio__form">
-        <p className="hint">Point your camera at a QR, or drop / pick an image. Decoding runs entirely on your device.</p>
-        <div className="row">
+    <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
+      <div className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Point your camera at a QR code, or drop and pick an image. Decoding runs entirely on your device.
+        </p>
+        <div className="flex flex-wrap gap-2">
           {scanning ? (
-            <button className="btn" onClick={stop}>Stop camera</button>
+            <button type="button" className={btnOutlineCls} onClick={stop}>
+              Stop camera
+            </button>
           ) : (
-            <button className="btn btn--accent" onClick={startCamera}>Scan with camera</button>
+            <button type="button" className={btnPrimaryCls} onClick={startCamera}>
+              Scan with camera
+            </button>
           )}
-          <label className="btn btn--ghost" style={{ cursor: 'pointer' }}>
+          <label className={`${btnOutlineCls} cursor-pointer`}>
             Decode image
-            <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && decodeFile(e.target.files[0])} />
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => e.target.files?.[0] && decodeFile(e.target.files[0])}
+            />
           </label>
         </div>
         <div
-          className="dropzone mono"
+          className="rounded-lg border-2 border-dashed bg-muted/30 px-4 py-10 text-center text-sm text-muted-foreground"
           onDragOver={(e) => e.preventDefault()}
           onDrop={onDrop}
         >
-          drop a QR image here
+          Drop a QR code image here to decode locally
         </div>
-        {err && <p className="err">{err}</p>}
+        {err && (
+          <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {err}
+          </p>
+        )}
       </div>
-      <div className="panel studio__out">
-        <div className="qr-stage">
-          <video ref={videoRef} className="scan-video" playsInline muted hidden={!scanning} />
-          {!scanning && !result && <div className="qr-empty mono">RESULT<br />APPEARS HERE</div>}
+
+      <div className="space-y-4 rounded-xl border bg-muted/30 p-4">
+        <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg border bg-background p-4">
+          <video ref={videoRef} className="h-full w-full object-cover" playsInline muted hidden={!scanning} />
+          {!scanning && !result && (
+            <p className="text-center text-sm text-muted-foreground">Decoded QR result appears here.</p>
+          )}
           {!scanning && result && (
-            <div className="scan-result">
-              <p className="mono scan-result__text">{result}</p>
+            <div className="w-full overflow-auto rounded-md bg-muted p-3">
+              <p className="mono break-all text-sm">{result}</p>
             </div>
           )}
         </div>
-        {result && isUrl && (
-          <a className="btn btn--accent" href={result} target="_blank" rel="noopener noreferrer">Open link</a>
-        )}
         {result && (
-          <button className="btn" onClick={() => navigator.clipboard?.writeText(result)}>Copy</button>
+          <div className="flex flex-wrap gap-2">
+            {isUrl && (
+              <a className={btnPrimaryCls} href={result} target="_blank" rel="noopener noreferrer">
+                Open link
+              </a>
+            )}
+            <button type="button" className={btnOutlineCls} onClick={copyResult}>
+              {copied ? 'Copied' : 'Copy result'}
+            </button>
+          </div>
         )}
       </div>
     </div>
@@ -521,17 +685,85 @@ function Scanner() {
 
 export default function Studio() {
   const [mode, setMode] = useState<'generate' | 'scan'>('generate')
+  const [type, setType] = useState<PayloadType>('url')
+
+  useEffect(() => {
+    const applyHash = () => {
+      const hash = window.location.hash.replace(/^#/, '')
+      if (hash === 'scan') {
+        setMode('scan')
+      } else if (hash.startsWith('type-')) {
+        const next = hash.slice(5)
+        if (VALID_TYPES.has(next)) {
+          setMode('generate')
+          setType(next as PayloadType)
+        }
+      }
+    }
+    applyHash()
+    window.addEventListener('hashchange', applyHash)
+
+    const onClick = (e: MouseEvent) => {
+      const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-qr-select-type],[data-qr-select-mode]')
+      if (!target) return
+      const nextType = target.dataset.qrSelectType
+      const nextMode = target.dataset.qrSelectMode
+      if (nextType && VALID_TYPES.has(nextType)) {
+        e.preventDefault()
+        setMode('generate')
+        setType(nextType as PayloadType)
+        window.history.replaceState(null, '', `#type-${nextType}`)
+        document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' })
+      } else if (nextMode === 'scan') {
+        e.preventDefault()
+        setMode('scan')
+        window.history.replaceState(null, '', '#scan')
+        document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' })
+      }
+    }
+    document.addEventListener('click', onClick)
+    return () => {
+      window.removeEventListener('hashchange', applyHash)
+      document.removeEventListener('click', onClick)
+    }
+  }, [])
+
   return (
-    <section className="app">
-      <div className="tabs tabs--mode" role="tablist" aria-label="Mode">
-        <button role="tab" className="tab" aria-selected={mode === 'generate'} onClick={() => setMode('generate')}>
-          Generate
-        </button>
-        <button role="tab" className="tab" aria-selected={mode === 'scan'} onClick={() => setMode('scan')}>
-          Scan
-        </button>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+        <div className="inline-flex gap-1 rounded-lg border bg-muted p-1" role="tablist" aria-label="Mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'generate'}
+            onClick={() => setMode('generate')}
+            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+              mode === 'generate'
+                ? 'bg-background text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Generate
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'scan'}
+            onClick={() => setMode('scan')}
+            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+              mode === 'scan'
+                ? 'bg-background text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Scan
+          </button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {mode === 'generate' ? 'Live preview updates as you type.' : 'Camera or image decoding, 100% local.'}
+        </p>
       </div>
-      {mode === 'generate' ? <Generator /> : <Scanner />}
-    </section>
+      {mode === 'generate' ? <Generator type={type} setType={setType} /> : <Scanner />}
+    </div>
   )
 }

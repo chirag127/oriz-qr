@@ -1,38 +1,200 @@
 ---
-import Base from '../layouts/Base.astro'
+import QrSidebar from '../components/QrSidebar.astro'
 import Studio from '../components/Studio.tsx'
+import Base from '../layouts/Base.astro'
 
-// deterministic op-art mosaic pattern (9x6) — a static QR-like reveal
-const cells = Array.from({ length: 54 }, (_, i) => {
-  const on = (i * 7 + ((i / 9) | 0) * 3) % 5 === 0
-  const off = (i * 3) % 7 === 0
-  return { on, off, delay: (i % 9) * 40 + ((i / 9) | 0) * 30 }
-})
+const toc = [
+  { id: 'studio', label: 'QR studio' },
+  { id: 'types', label: 'Supported QR types' },
+  { id: 'features', label: 'Features' },
+  { id: 'how-to', label: 'How it works' },
+  { id: 'faq', label: 'FAQs' },
+]
+
+const qrCards = [
+  {
+    id: 'url',
+    category: 'Web',
+    name: 'URL QR Code',
+    brief: 'Link straight to websites, menus, docs, or landing pages with automatic https normalization.',
+  },
+  {
+    id: 'wifi',
+    category: 'Network',
+    name: 'Wi-Fi QR Code',
+    brief: 'Share WPA/WPA2, WEP, or open guest networks with SSID, password, and hidden flag.',
+  },
+  {
+    id: 'vcard',
+    category: 'People',
+    name: 'Contact (vCard) QR',
+    brief: 'Build a vCard 3.0 contact card with name, company, title, phone, email, website, and address.',
+  },
+  {
+    id: 'upi',
+    category: 'Payments',
+    name: 'UPI Payment QR',
+    brief: 'Generate BharatQR / UPI payment links with VPA, payee name, optional INR amount, and note.',
+  },
+  {
+    id: 'email',
+    category: 'Messaging',
+    name: 'Email QR Code',
+    brief: 'Pre-fill recipient, subject line, and message body in any mail client using mailto links.',
+  },
+  {
+    id: 'sms',
+    category: 'Messaging',
+    name: 'SMS QR Code',
+    brief: 'Open the default messaging app with phone number and pre-filled SMS text via SMSTO.',
+  },
+  {
+    id: 'text',
+    category: 'General',
+    name: 'Plain Text QR Code',
+    brief: 'Encode arbitrary text, notes, serial numbers, or short instructions directly into a QR code.',
+  },
+]
+
+const features = [
+  {
+    category: 'Design',
+    title: 'Custom colors & logo',
+    text: 'Pick any ink and paper colors, choose error-correction level up to Max, and overlay a center logo.',
+  },
+  {
+    category: 'Scanner',
+    title: 'Scan on-device',
+    text: 'Use your live camera or drag and drop an image file. Decoding runs locally in your browser with jsQR.',
+  },
+  {
+    category: 'Export',
+    title: 'PNG & crisp SVG',
+    text: 'Download high-resolution 512px PNG images or infinite-scale vector SVG files ready for print.',
+  },
+  {
+    category: 'Privacy',
+    title: 'Private & free',
+    text: 'No server uploads, no accounts, no watermarks, and no tracking. Your data never leaves your device.',
+  },
+]
+
+const steps = [
+  {
+    title: 'Pick a QR type or describe it',
+    text: 'Choose URL, Wi-Fi, Contact, UPI, Email, SMS, or Text, or type a plain sentence for AI auto-fill.',
+  },
+  {
+    title: 'Style ink, paper, and logo',
+    text: 'Adjust foreground and background colors, pick error correction, and optionally add a center logo.',
+  },
+  {
+    title: 'Download or scan anytime',
+    text: 'Save as PNG or SVG, or switch to the Scan tab to decode codes from your camera or any image.',
+  },
+]
+
+const faqs = [
+  {
+    question: 'Does Oriz QR upload my Wi-Fi password, UPI ID, or contact details?',
+    answer:
+      'No. QR code generation and image/camera scanning run 100% locally inside your browser. Only the optional AI Describe button sends your prompt text to a client-side AI provider.',
+  },
+  {
+    question: 'Do these QR codes expire or have scan limits?',
+    answer:
+      'Never. Oriz QR creates static QR codes that encode your data directly into the pattern, so they work forever with no redirect server or subscription.',
+  },
+  {
+    question: 'What robustness level should I use with a logo?',
+    answer:
+      'Choose Max (H) robustness when adding a center logo. Level H allows up to 30% of the code area to be obscured while remaining reliably scannable.',
+  },
+  {
+    question: 'Which format should I download for printing?',
+    answer:
+      'Download SVG for posters, business cards, and signage so edges stay sharp at any size. Use PNG for quick digital sharing or slide decks.',
+  },
+]
 ---
 
 <Base>
-  <section class="hero">
-    <span class="hero__kicker">client-side qr studio</span>
-    <h1 class="hero__title">Free QR Code <em>Generator</em> &amp; Scanner</h1>
-    <p class="hero__sub">
-      Make QR codes for links, Wi-Fi, contacts, UPI, email &amp; SMS — then scan any code with your camera.
-      No upload, no signup, nothing leaves your device.
-    </p>
-    <div class="mosaic" aria-hidden="true">
-      {cells.map((c) => (
-        <i
-          class:list={[c.on && 'on', c.off && 'off']}
-          style={`animation-delay:${c.delay}ms`}
-        />
-      ))}
-    </div>
-  </section>
+  <div class="flex w-full flex-col gap-6 lg:flex-row lg:gap-8">
+    <QrSidebar toc={toc} />
+    <article class="min-w-0 flex-1">
+      <div class="space-y-2">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Free QR Code Generator &amp; Scanner</h1>
+        <p class="lede text-lg text-muted-foreground">
+          Make QR codes for links, Wi-Fi, contacts, UPI, email &amp; SMS, then scan any code with your camera.
+          No upload, no signup, nothing leaves your device.
+        </p>
+      </div>
 
-  <Studio client:load />
+      <section id="studio" aria-label="QR studio" class="mt-6 scroll-mt-4 rounded-xl border bg-card p-4 shadow-xs sm:p-6">
+        <Studio client:load />
+      </section>
 
-  <div class="feats">
-    <div class="feat"><b>Restyle</b><br />any ink + paper color, logo overlay, error-correction</div>
-    <div class="feat"><b>Scan on-device</b><br />live camera or drop an image — decoded locally</div>
-    <div class="feat"><b>Private &amp; free</b><br />no upload, no signup, no tracking</div>
+      <section id="types" aria-labelledby="types-heading" class="mt-10 scroll-mt-4 space-y-3">
+        <h2 id="types-heading" class="text-2xl font-semibold">Supported QR types</h2>
+        <ul class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
+          {qrCards.map((c) => (
+            <li>
+              <a
+                href={`#type-${c.id}`}
+                data-qr-select-type={c.id}
+                class="block h-full rounded-lg border bg-card p-4 transition-colors hover:bg-muted"
+              >
+                <p class="text-sm text-muted-foreground">{c.category}</p>
+                <h3 class="mt-1 text-lg font-semibold">{c.name}</h3>
+                <p class="mt-1 text-sm text-muted-foreground">{c.brief}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="features" aria-labelledby="features-heading" class="mt-10 scroll-mt-4 space-y-3">
+        <h2 id="features-heading" class="text-2xl font-semibold">Built for speed and privacy</h2>
+        <ul class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
+          {features.map((f) => (
+            <li class="rounded-lg border bg-card p-4">
+              <p class="text-sm text-muted-foreground">{f.category}</p>
+              <h3 class="mt-1 text-lg font-semibold">{f.title}</h3>
+              <p class="mt-1 text-sm text-muted-foreground">{f.text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="how-to" aria-labelledby="how-to-heading" class="mt-10 scroll-mt-4 space-y-3">
+        <h2 id="how-to-heading" class="text-2xl font-semibold">How it works</h2>
+        <ol class="grid gap-4 sm:grid-cols-3">
+          {steps.map((step, index) => (
+            <li class="rounded-lg border bg-card p-4">
+              <p class="text-sm font-medium text-muted-foreground">Step {index + 1}</p>
+              <h3 class="mt-1 text-base font-semibold">{step.title}</h3>
+              <p class="mt-1.5 text-sm text-muted-foreground">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="faq" aria-labelledby="faq-heading" class="mt-10 scroll-mt-4 space-y-3">
+        <h2 id="faq-heading" class="text-2xl font-semibold">Frequently asked questions</h2>
+        <div class="divide-y rounded-lg border bg-card">
+          {faqs.map((faq) => (
+            <details class="group p-4">
+              <summary class="cursor-pointer list-none font-medium [&::-webkit-details-marker]:hidden">
+                <span class="flex items-center justify-between gap-4">
+                  {faq.question}
+                  <span aria-hidden="true" class="text-muted-foreground transition-transform group-open:rotate-45">+</span>
+                </span>
+              </summary>
+              <p class="mt-3 text-sm text-muted-foreground">{faq.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </article>
   </div>
 </Base>

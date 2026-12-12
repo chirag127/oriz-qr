@@ -1,0 +1,33 @@
+@import '@chirag127/oriz-design/globals.css';
+@source '../../node_modules/@chirag127/oriz-shell/src';
+
+html {
+  font-size: 18px;
+}
+
+body {
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* Full-width layout; reading text keeps comfortable line length. */
+article section > p,
+article section li,
+.lede {
+  max-width: 70ch;
+}
+
+.qr-canvas {
+  image-rendering: pixelated;
+}

@@ -1,0 +1,95 @@
+---
+import { PAYLOAD_TYPES } from '../lib/payload'
+
+interface Props {
+  toc: { id: string; label: string }[]
+}
+
+const { toc } = Astro.props
+---
+<button
+  type="button"
+  id="qr-drawer-open"
+  class="mb-2 inline-flex items-center gap-2 self-start rounded-lg border bg-card px-4 py-2 text-sm font-medium hover:bg-muted lg:hidden"
+  aria-controls="qr-side"
+  aria-expanded="false"
+>
+  Contents and QR types
+</button>
+<div id="qr-backdrop" class="fixed inset-0 z-40 hidden bg-black/50 lg:hidden" aria-hidden="true"></div>
+<aside
+  id="qr-side"
+  aria-label="QR studio navigation"
+  class="fixed inset-y-0 left-0 z-50 w-72 -translate-x-full overflow-y-auto border-r bg-background p-4 transition-transform lg:static lg:z-auto lg:w-64 lg:shrink-0 lg:translate-x-0 lg:self-start lg:rounded-xl lg:border lg:bg-card"
+>
+  <div class="mb-3 flex items-center justify-between lg:hidden">
+    <span class="font-semibold">Menu</span>
+    <button type="button" id="qr-drawer-close" class="rounded-md border px-3 py-1 text-sm">Close</button>
+  </div>
+
+  <nav aria-label="On this page" class="mb-5">
+    <p class="mb-2 px-2 text-sm font-semibold text-muted-foreground">On this page</p>
+    <ul class="grid gap-1">
+      {toc.map((item) => (
+        <li>
+          <a href={`#${item.id}`} class="block rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+            {item.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <nav aria-label="QR generators" class="mb-5">
+    <p class="mb-2 px-2 text-sm font-semibold text-muted-foreground">QR generators</p>
+    <ul class="grid gap-0.5">
+      {PAYLOAD_TYPES.map((t) => (
+        <li>
+          <a
+            href={`#type-${t.id}`}
+            data-qr-select-type={t.id}
+            class="block rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+          >
+            {t.label} QR code
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <nav aria-label="Tools">
+    <p class="mb-2 px-2 text-sm font-semibold text-muted-foreground">Scanner</p>
+    <ul class="grid gap-0.5">
+      <li>
+        <a
+          href="#scan"
+          data-qr-select-mode="scan"
+          class="block rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+        >
+          Camera &amp; image scanner
+        </a>
+      </li>
+    </ul>
+  </nav>
+</aside>
+
+<script is:inline>
+  (function () {
+    var side = document.getElementById('qr-side')
+    var bd = document.getElementById('qr-backdrop')
+    var openBtn = document.getElementById('qr-drawer-open')
+    var closeBtn = document.getElementById('qr-drawer-close')
+    if (!side || !openBtn) return
+    function setOpen(v) {
+      side.classList.toggle('-translate-x-full', !v)
+      if (bd) bd.classList.toggle('hidden', !v)
+      openBtn.setAttribute('aria-expanded', String(v))
+    }
+    openBtn.addEventListener('click', function () { setOpen(true) })
+    if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false) })
+    if (bd) bd.addEventListener('click', function () { setOpen(false) })
+    side.querySelectorAll('a').forEach(function (a) {
+      a.addEventListener('click', function () { setOpen(false) })
+    })
+  })()
+</script>

@@ -1,64 +1,81 @@
 ---
-import '@chirag127/oz-tokens-base'
-import '@chirag127/oz-chrome/styles.css'
-import '@fontsource-variable/space-grotesk'
-import '@fontsource-variable/jetbrains-mono'
-import '../styles/theme.css'
-import OzToolShell from '@chirag127/oz-chrome/components/OzToolShell.astro'
+import '../styles/global.css'
+import Base from '@chirag127/oriz-shell/BaseLayout.astro'
+import Footer from '@chirag127/oriz-shell/Footer.astro'
+import Header from '@chirag127/oriz-shell/Header.astro'
 import { pwaInfo } from 'virtual:pwa-info'
 
 interface Props {
   title?: string
   description?: string
 }
+
+const ORIGIN = 'https://qr.oriz.in'
 const {
-  title = 'QR Code Generator & Scanner — free, no signup | oriz QR',
+  title = 'QR Code Generator & Scanner — free, no signup | Oriz QR',
   description = 'Free online QR code generator & scanner — make QR codes for URLs, Wi-Fi, contacts, UPI, email & SMS with custom colors and a logo, then scan any code with your camera. 100% in your browser, no upload, no signup.',
 } = Astro.props
-const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://qr.oriz.in').href
-const ogImage = new URL('/screenshots/desktop.png', Astro.site ?? 'https://qr.oriz.in').href
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'SoftwareApplication',
-  name: 'oriz QR',
-  description,
-  applicationCategory: 'UtilitiesApplication',
-  operatingSystem: 'Web',
-  url: 'https://qr.oriz.in',
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-}
----
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+const ogImage = new URL('/screenshots/desktop.png', Astro.site ?? ORIGIN).href
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Oriz QR',
+    description,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Web',
+    url: ORIGIN,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+]
+
+const nav = [
+  { label: 'Generator', href: '/#studio' },
+  { label: 'QR Types', href: '/#types' },
+  { label: 'How it works', href: '/#how-to' },
+  { label: 'FAQs', href: '/#faq' },
+]
+
+const tools = [
+  { label: 'URL QR Code', href: '/#type-url' },
+  { label: 'Wi-Fi QR Code', href: '/#type-wifi' },
+  { label: 'Contact (vCard) QR', href: '/#type-vcard' },
+  { label: 'UPI Payment QR', href: '/#type-upi' },
+  { label: 'Email QR Code', href: '/#type-email' },
+  { label: 'SMS QR Code', href: '/#type-sms' },
+  { label: 'Plain Text QR', href: '/#type-text' },
+  { label: 'QR Code Scanner', href: '/#scan' },
+]
+
+const more = [
+  { label: 'Source on GitHub', href: 'https://github.com/chirag127/oriz-qr' },
+]
+---
+<Base title={title} description={description} siteName="Oriz QR" siteUrl={ORIGIN} jsonLd={jsonLd}>
+  <Fragment slot="head">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <meta name="theme-color" content="#c6ff00" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
-    <meta property="og:site_name" content="oriz QR" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="generator" content={Astro.generator} />
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
     <script is:inline src="/registerSW.js"></script>
-  </head>
-  <body>
-    <OzToolShell site="qr" title="QR studio">
-      <a slot="nav" class="mono" href="https://github.com/chirag127/oriz-qr" style="font-size:.8rem;letter-spacing:.08em">GITHUB</a>
-      <slot />
-    </OzToolShell>
-  </body>
-</html>
+  </Fragment>
+  <Header slot="header" name="Oriz QR" homeHref="/" section="QR" nav={nav} tools={tools} />
+  <slot />
+  <Footer
+    slot="footer"
+    name="Oriz QR"
+    blurb="Free QR code generator and scanner. Everything runs locally in your browser with no upload and no signup."
+    sectionTitle="QR Studio"
+    links={nav}
+    toolsTitle="QR Types"
+    tools={tools}
+    more={more}
+    credit="Runs 100% client-side."
+  />
+</Base>
