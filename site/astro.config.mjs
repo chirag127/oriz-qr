@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 
 // oz-ai ships no dist in the kit checkout, so resolve it from source.
-const ozAiSrc = fileURLToPath(new URL('../../../../oriz-kit/packages/oz-ai/src/index.ts', import.meta.url))
+const ozAiSrc = fileURLToPath(new URL('../../../../oriz-misc/subs/oriz-kit/packages/oz-ai/src/index.ts', import.meta.url))
 
 export default defineConfig({
   site: 'https://qr.oriz.in',
